@@ -17,16 +17,21 @@ on: [push, pull_request, workflow_call]
 permissions:
   contents: read
 jobs:
-  test:
+  matrix:
     runs-on: ubuntu-latest
+
+    strategy:
+      matrix:
+        node-version: [22.x, 24.x, 26.x]
+
     steps:
       - name: Checkout
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
 
-      - name: Setup Node
+      - name: Setup Node ${{ matrix.node-version }}
         uses: actions/setup-node@3235b876344d2a9aa001b8d1453c930bba69e610 # v3.9.1
         with:
-          node-version: 20
+          node-version: ${{ matrix.node-version }}
           cache: npm
 
       - name: Install Dependencies
@@ -41,3 +46,17 @@ jobs:
 
       - name: Collect Coverage Data
         uses: codecov/codecov-action@29386c70ef20e286228c72b668a06fd0e8399192 # v1.5.2
+
+  test:
+    if: ${{ always() }}
+    needs: [matrix]
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check the test matrix
+        run: |
+          if [ "$MATRIX_RESULT" != success ]; then
+            echo "The test matrix finished with result: $MATRIX_RESULT"
+            exit 1
+          fi
+        env:
+          MATRIX_RESULT: ${{ needs.matrix.result }}
