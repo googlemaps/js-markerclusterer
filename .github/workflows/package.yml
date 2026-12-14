@@ -16,6 +16,8 @@ name: Package
 on:
   - push
   - pull_request
+permissions:
+  contents: read
 jobs:
   package:
     runs-on: ubuntu-latest   
