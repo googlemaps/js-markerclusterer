@@ -32,7 +32,7 @@ jobs:
     steps:
       - id: release
         name: Release Please
-        uses: google-github-actions/release-please-action@v3
+        uses: google-github-actions/release-please-action@db8f2c60ee802b3748b512940dde88eabd7b7e01 # v3.7.13
 
         with:
           release-type: node
@@ -46,11 +46,11 @@ jobs:
 
       - if: ${{ steps.release.outputs.release_created }}
         name: Checkout
-        uses: actions/checkout@v3
+        uses: actions/checkout@a37ce9120846195fa4ece8f58b268e6043cb2f26 # v3.7.0
 
       - if: ${{ steps.release.outputs.release_created }}
         name: Setup Node for Dependency Installation
-        uses: actions/setup-node@v3
+        uses: actions/setup-node@3235b876344d2a9aa001b8d1453c930bba69e610 # v3.9.1
         with:
           node-version: 20
           cache: npm
@@ -62,7 +62,7 @@ jobs:
       # Now configure node with the registry used for publishing
       - if: ${{ steps.release.outputs.release_created }}
         name: Setup Node for Publishing
-        uses: actions/setup-node@v3
+        uses: actions/setup-node@3235b876344d2a9aa001b8d1453c930bba69e610 # v3.9.1
         with:
           node-version: 20
           registry-url: "https://wombat-dressing-room.appspot.com/"

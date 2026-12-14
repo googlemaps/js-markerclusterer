@@ -20,9 +20,9 @@ jobs:
   package:
     runs-on: ubuntu-latest   
     steps:
-      - uses: actions/checkout@v3
+      - uses: actions/checkout@a37ce9120846195fa4ece8f58b268e6043cb2f26 # v3.7.0
       - run: npm i
-      - uses: jpoehnelt/verify-npm-files-action@main
+      - uses: jpoehnelt/verify-npm-files-action@04d913f883e3f006f472f21043eadb0b3d7fe1a4 # v1.1.0
         with:
           keys: |
             types
