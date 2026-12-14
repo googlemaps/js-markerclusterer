@@ -43,7 +43,7 @@ jobs:
         run: npm ci
 
       - name: Bundlewatch
-        uses: jackyef/bundlewatch-gh-action@b9753bc9b3ea458ff21069eaf6206e01e046f0b5
+        uses: jackyef/bundlewatch-gh-action@603a63fd6f0618eedfb241415bc282f0cdef3d0b
         with:
           build-script: npm run prepack
           bundlewatch-github-token: ${{ secrets.BUNDLEWATCH_GITHUB_TOKEN }}
