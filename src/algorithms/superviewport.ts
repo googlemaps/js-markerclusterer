@@ -48,6 +48,7 @@ export class SuperClusterViewportAlgorithm extends AbstractViewportAlgorithm {
   protected markers?: Marker[];
   protected clusters?: Cluster[];
   protected state: SuperClusterViewportState;
+  protected reloadPending = false;
 
   constructor({
     maxZoom,
@@ -72,7 +73,9 @@ export class SuperClusterViewportAlgorithm extends AbstractViewportAlgorithm {
     let markersChanged = false;
 
     // recompute clusters when the marker inputs have changed
-    if (!areMarkersEqual(input.markers, this.markers)) {
+    const reloading = this.reloadPending;
+    if (reloading || !areMarkersEqual(input.markers, this.markers)) {
+      this.reloadPending = false;
       markersChanged = true;
       this.markers = [...input.markers];
 
@@ -101,7 +104,8 @@ export class SuperClusterViewportAlgorithm extends AbstractViewportAlgorithm {
     }
 
     const newClusters = this.cluster(input);
-    const clustersChanged = !areClustersEqual(this.clusters, newClusters);
+    const clustersChanged =
+      reloading || !areClustersEqual(this.clusters, newClusters);
 
     this.state = state;
     this.clusters = newClusters;
@@ -110,13 +114,12 @@ export class SuperClusterViewportAlgorithm extends AbstractViewportAlgorithm {
   }
 
   /**
-   * Clears the markers and clusters cached between calls to
-   * {@link calculate}, so that the next call reloads the index. Call it after
-   * moving a marker in place, which the cache cannot detect.
+   * Makes the next call to {@link calculate} reload the index and report the
+   * clusters as changed. Call it after moving a marker in place, which the
+   * cache cannot detect.
    */
   public reset(): void {
-    this.markers = undefined;
-    this.clusters = undefined;
+    this.reloadPending = true;
   }
 
   public cluster(input: AlgorithmInput): Cluster[] {

@@ -60,7 +60,8 @@ export class SuperClusterAlgorithm extends AbstractAlgorithm {
 
     const state = { zoom: zoom };
 
-    if (this.reloadPending || !areMarkersEqual(input.markers, this.markers)) {
+    const reloading = this.reloadPending;
+    if (reloading || !areMarkersEqual(input.markers, this.markers)) {
       this.reloadPending = false;
       inputsChanged = true;
 
@@ -98,7 +99,8 @@ export class SuperClusterAlgorithm extends AbstractAlgorithm {
     if (inputsChanged) {
       const newClusters = this.cluster(input);
 
-      clustersChanged = !areClustersEqual(this.clusters, newClusters);
+      clustersChanged =
+        reloading || !areClustersEqual(this.clusters, newClusters);
 
       this.clusters = newClusters;
     }
@@ -107,13 +109,12 @@ export class SuperClusterAlgorithm extends AbstractAlgorithm {
   }
 
   /**
-   * Makes the next call to {@link calculate} reload the index and drops the
-   * clusters cached from the last call. Call it after moving a marker in
-   * place, which the cache cannot detect.
+   * Makes the next call to {@link calculate} reload the index and report the
+   * clusters as changed. Call it after moving a marker in place, which the
+   * cache cannot detect.
    */
   public reset(): void {
     this.reloadPending = true;
-    this.clusters = [];
   }
 
   public cluster({ map }: AlgorithmInput): Cluster[] {
