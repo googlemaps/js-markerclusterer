@@ -120,7 +120,7 @@ describe.each(markerClasses)(
       expect(markerClusterer["renderClusters"]).toHaveBeenCalledTimes(0);
     });
 
-    test("markerClusterer render(true) resets the algorithm before calculate", () => {
+    test("markerClusterer render({ resetAlgorithm: true }) resets the algorithm before calculate", () => {
       const algorithm = {
         calculate: jest.fn().mockReturnValue({ clusters: [] }),
         reset: jest.fn(),
@@ -130,7 +130,7 @@ describe.each(markerClasses)(
       markerClusterer.getMap = jest.fn().mockImplementation(() => map);
       markerClusterer.getProjection = jest.fn().mockImplementation(() => ({}));
       markerClusterer["renderClusters"] = jest.fn();
-      markerClusterer.render(true);
+      markerClusterer.render({ resetAlgorithm: true });
 
       expect(algorithm.reset).toHaveBeenCalledTimes(1);
       expect(algorithm.reset.mock.invocationCallOrder[0]).toBeLessThan(
@@ -154,13 +154,13 @@ describe.each(markerClasses)(
       expect(algorithm.calculate).toHaveBeenCalledTimes(1);
     });
 
-    test("markerClusterer render(true) calculates with an algorithm without reset", () => {
+    test("markerClusterer render({ resetAlgorithm: true }) calculates with an algorithm without reset", () => {
       const markerClusterer = new MarkerClusterer({ markers: [], algorithm });
 
       markerClusterer.getMap = jest.fn().mockImplementation(() => map);
       markerClusterer.getProjection = jest.fn().mockImplementation(() => ({}));
       markerClusterer["renderClusters"] = jest.fn();
-      markerClusterer.render(true);
+      markerClusterer.render({ resetAlgorithm: true });
 
       expect(calculate).toHaveBeenCalledTimes(1);
     });
