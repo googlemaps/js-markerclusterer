@@ -38,6 +38,7 @@ export class SuperClusterAlgorithm extends AbstractAlgorithm {
   protected markers: Marker[] = [];
   protected clusters: Cluster[] = [];
   protected state = { zoom: -1 };
+  protected reloadPending = false;
 
   constructor({ maxZoom, radius = 60, ...options }: SuperClusterOptions) {
     super({ maxZoom });
@@ -59,7 +60,9 @@ export class SuperClusterAlgorithm extends AbstractAlgorithm {
 
     const state = { zoom: zoom };
 
-    if (!areMarkersEqual(input.markers, this.markers)) {
+    const reloading = this.reloadPending;
+    if (reloading || !areMarkersEqual(input.markers, this.markers)) {
+      this.reloadPending = false;
       inputsChanged = true;
 
       this.markers = [...input.markers];
@@ -96,12 +99,22 @@ export class SuperClusterAlgorithm extends AbstractAlgorithm {
     if (inputsChanged) {
       const newClusters = this.cluster(input);
 
-      clustersChanged = !areClustersEqual(this.clusters, newClusters);
+      clustersChanged =
+        reloading || !areClustersEqual(this.clusters, newClusters);
 
       this.clusters = newClusters;
     }
 
     return { clusters: this.clusters, changed: clustersChanged };
+  }
+
+  /**
+   * Makes the next call to {@link calculate} reload the index and report the
+   * clusters as changed. Call it after moving a marker in place, which the
+   * cache cannot detect.
+   */
+  public reset(): void {
+    this.reloadPending = true;
   }
 
   public cluster({ map }: AlgorithmInput): Cluster[] {
