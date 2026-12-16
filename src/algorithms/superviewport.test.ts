@@ -418,6 +418,30 @@ describe.each(testMarkerTypes)(
       expect(load).toHaveBeenCalledTimes(2);
     });
 
+    test("should keep the cached markers and clusters on reset", () => {
+      const markers = [
+        createMarker(markerClass, { lat: 0, lng: 0 }),
+        createMarker(markerClass, { lat: 50, lng: 50 }),
+      ];
+
+      const superCluster = new SuperClusterViewportAlgorithm({});
+      // The LatLngBounds mock has no extent, so view the whole world.
+      superCluster["getViewportState"] = () => ({
+        zoom: 3,
+        view: [-180, -90, 180, 90],
+      });
+      const { clusters } = superCluster.calculate({
+        markers,
+        map,
+        mapCanvasProjection,
+      });
+
+      superCluster.reset();
+
+      expect(superCluster["markers"]).toEqual(markers);
+      expect(superCluster["clusters"]).toBe(clusters);
+    });
+
     test("should correctly calculate viewport state with getPaddedViewport", () => {
       const markers: Marker[] = [new markerClass()];
 

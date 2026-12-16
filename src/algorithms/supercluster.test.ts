@@ -239,6 +239,27 @@ describe.each(testMarkerTypes)(
       expect(load).toHaveBeenCalledTimes(2);
     });
 
+    test("should keep the cached clusters on reset", () => {
+      const mapCanvasProjection =
+        jest.fn() as unknown as google.maps.MapCanvasProjection;
+      map.getZoom = jest.fn().mockReturnValue(3);
+      const markers = [
+        createMarker(markerClass, { lat: 0, lng: 0 }),
+        createMarker(markerClass, { lat: 50, lng: 50 }),
+      ];
+
+      const superCluster = new SuperClusterAlgorithm({});
+      const { clusters } = superCluster.calculate({
+        markers,
+        map,
+        mapCanvasProjection,
+      });
+
+      superCluster.reset();
+
+      expect(superCluster["clusters"]).toBe(clusters);
+    });
+
     test("should round fractional zoom", () => {
       const mapCanvasProjection =
         jest.fn() as unknown as google.maps.MapCanvasProjection;
