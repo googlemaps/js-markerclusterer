@@ -251,6 +251,7 @@ export class MarkerClusterer extends OverlayViewSafe {
     // objects again, and `Cluster.delete()` would empty them in place.
     this.clusters.forEach((cluster) => {
       if (cluster.marker) MarkerUtils.setMap(cluster.marker, null);
+      cluster.marker = undefined;
     });
     this.clusters = [];
     this.redrawPending = true;
