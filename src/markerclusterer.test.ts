@@ -202,6 +202,8 @@ describe.each(markerClasses)(
         );
       markers.forEach((marker) => expect(takenOff(marker)).toBe(true));
       expect(takenOff(groupIcon)).toBe(true);
+      expect(singleCluster.marker).toBeUndefined();
+      expect(groupCluster.marker).toBeUndefined();
       expect(singleCluster.markers).toHaveLength(1);
       expect(singleCluster.markers[0]).toBe(single);
       expect(groupCluster.markers).toHaveLength(grouped.length);
