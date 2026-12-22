@@ -1,4 +1,4 @@
-import { _ as __rest, S as Supercluster, d as deepEqual, i as interpolateRgb, a as __awaiter, s as setOptions, b as importLibrary } from './vendor.js';
+import { _ as __rest, S as Supercluster, d as deepEqual, r as rgb, a as __awaiter, s as setOptions, i as importLibrary } from './vendor.js';
 
 /**
  * Copyright 2023 Google LLC
@@ -12779,7 +12779,7 @@ const mapOptions = {
     mapId: MAP_ID,
 };
 const interpolatedRenderer = {
-    palette: interpolateRgb("red", "blue"),
+    palette: rgb("red", "blue"),
     render: function ({ count, position }, stats) {
         // use d3-interpolateRgb to interpolate between red and blue
         const color = this.palette(count / stats.clusters.markers.max);
