@@ -68,6 +68,8 @@ export declare class MarkerClusterer extends OverlayViewSafe {
     /** @see {@link MarkerClustererOptions.map} */
     protected map: google.maps.Map | null;
     protected idleListener: google.maps.MapsEventListener | null;
+    /** Set by `reset()`: the drawing is gone, whatever `changed` says. */
+    protected redrawPending: boolean;
     constructor({ map, markers, algorithmOptions, algorithm, renderer, onClusterClick, }: MarkerClustererOptions);
     addMarker(marker: Marker, noDraw?: boolean): void;
     addMarkers(markers: Marker[], noDraw?: boolean): void;
