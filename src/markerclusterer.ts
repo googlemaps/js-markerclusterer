@@ -48,6 +48,15 @@ export interface MarkerClustererOptions {
   onClusterClick?: onClusterClickHandler;
 }
 
+export interface MarkerClustererRenderOptions {
+  /**
+   * Clears the algorithm's cache first, so the clusters are calculated from
+   * scratch. Set it after moving a marker in place (with `setPosition` or by
+   * assigning `position`), which the cache cannot detect.
+   */
+  resetAlgorithm?: boolean;
+}
+
 export enum MarkerClustererEvents {
   CLUSTERING_BEGIN = "clusteringbegin",
   CLUSTERING_END = "clusteringend",
@@ -165,8 +174,12 @@ export class MarkerClusterer extends OverlayViewSafe {
 
   /**
    * Recalculates and draws all the marker clusters.
+   *
+   * @param options - See {@link MarkerClustererRenderOptions}.
    */
-  public render(): void {
+  public render({
+    resetAlgorithm = false,
+  }: MarkerClustererRenderOptions = {}): void {
     const map = this.getMap();
     if (map instanceof google.maps.Map && map.getProjection()) {
       google.maps.event.trigger(
@@ -174,6 +187,9 @@ export class MarkerClusterer extends OverlayViewSafe {
         MarkerClustererEvents.CLUSTERING_BEGIN,
         this
       );
+      if (resetAlgorithm === true) {
+        this.algorithm.reset?.();
+      }
       const { clusters, changed } = this.algorithm.calculate({
         markers: this.markers,
         map,
