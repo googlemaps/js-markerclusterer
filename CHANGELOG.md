@@ -1,5 +1,19 @@
 # Changelog
 
+## [2.7.0](https://github.com/googlemaps/js-markerclusterer/compare/v2.6.2...v2.7.0) (2026-12-22)
+
+
+### Features
+
+* add render({ resetAlgorithm }) to recluster markers moved in place ([#1307](https://github.com/googlemaps/js-markerclusterer/issues/1307)) ([d868c5e](https://github.com/googlemaps/js-markerclusterer/commit/d868c5e7be49493261f307ad691618253b917e4c))
+
+
+### Bug Fixes
+
+* optimize SuperClusterViewportAlgorithm rendering and eliminate flickering ([#1016](https://github.com/googlemaps/js-markerclusterer/issues/1016)) ([884940d](https://github.com/googlemaps/js-markerclusterer/commit/884940d51c0b0d50e5eda7635e9eccaa513e8304))
+* redraw the markers when a clusterer is put back on the map ([#1306](https://github.com/googlemaps/js-markerclusterer/issues/1306)) ([2c187ba](https://github.com/googlemaps/js-markerclusterer/commit/2c187ba04a252a1844624561b3017e14cc46a173))
+* **SuperClusterViewportAlgorithm:** skip clustering when markers list is empty ([#1130](https://github.com/googlemaps/js-markerclusterer/issues/1130)) ([4b33685](https://github.com/googlemaps/js-markerclusterer/commit/4b33685e341b204903091ac32764a89b1b49f6fc))
+
 ## [2.6.2](https://github.com/googlemaps/js-markerclusterer/compare/v2.6.1...v2.6.2) (2025-07-08)
 
 
