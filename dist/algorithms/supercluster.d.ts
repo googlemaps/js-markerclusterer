@@ -34,8 +34,15 @@ export declare class SuperClusterAlgorithm extends AbstractAlgorithm {
     protected state: {
         zoom: number;
     };
+    protected reloadPending: boolean;
     constructor({ maxZoom, radius, ...options }: SuperClusterOptions);
     calculate(input: AlgorithmInput): AlgorithmOutput;
+    /**
+     * Makes the next call to {@link calculate} reload the index and report the
+     * clusters as changed. Call it after moving a marker in place, which the
+     * cache cannot detect.
+     */
+    reset(): void;
     cluster({ map }: AlgorithmInput): Cluster[];
     protected transformCluster({ geometry: { coordinates: [lng, lat], }, properties, }: ClusterFeature<{
         marker: Marker;

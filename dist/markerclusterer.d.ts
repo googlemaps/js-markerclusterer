@@ -36,6 +36,14 @@ export interface MarkerClustererOptions {
     renderer?: Renderer;
     onClusterClick?: onClusterClickHandler;
 }
+export interface MarkerClustererRenderOptions {
+    /**
+     * Clears the algorithm's cache first, so the clusters are calculated from
+     * scratch. Set it after moving a marker in place (with `setPosition` or by
+     * assigning `position`), which the cache cannot detect.
+     */
+    resetAlgorithm?: boolean;
+}
 export declare enum MarkerClustererEvents {
     CLUSTERING_BEGIN = "clusteringbegin",
     CLUSTERING_END = "clusteringend",
@@ -68,8 +76,10 @@ export declare class MarkerClusterer extends OverlayViewSafe {
     clearMarkers(noDraw?: boolean): void;
     /**
      * Recalculates and draws all the marker clusters.
+     *
+     * @param options - See {@link MarkerClustererRenderOptions}.
      */
-    render(): void;
+    render({ resetAlgorithm, }?: MarkerClustererRenderOptions): void;
     onAdd(): void;
     onRemove(): void;
     protected reset(): void;

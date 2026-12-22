@@ -370,6 +370,7 @@ class SuperClusterAlgorithm extends AbstractAlgorithm {
         this.markers = [];
         this.clusters = [];
         this.state = { zoom: -1 };
+        this.reloadPending = false;
         this.superCluster = new Supercluster(Object.assign({ maxZoom: this.maxZoom, radius }, options));
     }
     calculate(input) {
@@ -378,7 +379,9 @@ class SuperClusterAlgorithm extends AbstractAlgorithm {
         assertNotNull(zoom);
         zoom = Math.round(zoom);
         const state = { zoom: zoom };
-        if (!areMarkersEqual(input.markers, this.markers)) {
+        const reloading = this.reloadPending;
+        if (reloading || !areMarkersEqual(input.markers, this.markers)) {
+            this.reloadPending = false;
             inputsChanged = true;
             this.markers = [...input.markers];
             const points = this.markers.map((marker) => {
@@ -406,10 +409,19 @@ class SuperClusterAlgorithm extends AbstractAlgorithm {
         let clustersChanged = false;
         if (inputsChanged) {
             const newClusters = this.cluster(input);
-            clustersChanged = !areClustersEqual(this.clusters, newClusters);
+            clustersChanged =
+                reloading || !areClustersEqual(this.clusters, newClusters);
             this.clusters = newClusters;
         }
         return { clusters: this.clusters, changed: clustersChanged };
+    }
+    /**
+     * Makes the next call to {@link calculate} reload the index and report the
+     * clusters as changed. Call it after moving a marker in place, which the
+     * cache cannot detect.
+     */
+    reset() {
+        this.reloadPending = true;
     }
     cluster({ map }) {
         const zoom = map.getZoom();
@@ -459,6 +471,7 @@ class SuperClusterViewportAlgorithm extends AbstractViewportAlgorithm {
     constructor(_a) {
         var { maxZoom, radius = 60, viewportPadding = 60 } = _a, options = __rest(_a, ["maxZoom", "radius", "viewportPadding"]);
         super({ maxZoom, viewportPadding });
+        this.reloadPending = false;
         this.superCluster = new Supercluster(Object.assign({ maxZoom: this.maxZoom, radius }, options));
         this.state = { zoom: -1, view: [0, 0, 0, 0] };
     }
@@ -466,7 +479,9 @@ class SuperClusterViewportAlgorithm extends AbstractViewportAlgorithm {
         const state = this.getViewportState(input);
         let markersChanged = false;
         // recompute clusters when the marker inputs have changed
-        if (!areMarkersEqual(input.markers, this.markers)) {
+        const reloading = this.reloadPending;
+        if (reloading || !areMarkersEqual(input.markers, this.markers)) {
+            this.reloadPending = false;
             markersChanged = true;
             this.markers = [...input.markers];
             const points = this.markers.map((marker) => {
@@ -489,10 +504,18 @@ class SuperClusterViewportAlgorithm extends AbstractViewportAlgorithm {
             return { clusters: this.clusters, changed: markersChanged };
         }
         const newClusters = this.cluster(input);
-        const clustersChanged = !areClustersEqual(this.clusters, newClusters);
+        const clustersChanged = reloading || !areClustersEqual(this.clusters, newClusters);
         this.state = state;
         this.clusters = newClusters;
         return { clusters: this.clusters, changed: clustersChanged };
+    }
+    /**
+     * Makes the next call to {@link calculate} reload the index and report the
+     * clusters as changed. Call it after moving a marker in place, which the
+     * cache cannot detect.
+     */
+    reset() {
+        this.reloadPending = true;
     }
     cluster(input) {
         /* recalculate new state because we can't use the cached version. */
@@ -780,11 +803,17 @@ class MarkerClusterer extends OverlayViewSafe {
     }
     /**
      * Recalculates and draws all the marker clusters.
+     *
+     * @param options - See {@link MarkerClustererRenderOptions}.
      */
-    render() {
+    render({ resetAlgorithm = false, } = {}) {
+        var _a, _b;
         const map = this.getMap();
         if (map instanceof google.maps.Map && map.getProjection()) {
             google.maps.event.trigger(this, MarkerClustererEvents.CLUSTERING_BEGIN, this);
+            if (resetAlgorithm === true) {
+                (_b = (_a = this.algorithm).reset) === null || _b === void 0 ? void 0 : _b.call(_a);
+            }
             const { clusters, changed } = this.algorithm.calculate({
                 markers: this.markers,
                 map,

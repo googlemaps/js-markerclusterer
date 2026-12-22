@@ -34,8 +34,15 @@ export declare class SuperClusterViewportAlgorithm extends AbstractViewportAlgor
     protected markers?: Marker[];
     protected clusters?: Cluster[];
     protected state: SuperClusterViewportState;
+    protected reloadPending: boolean;
     constructor({ maxZoom, radius, viewportPadding, ...options }: SuperClusterViewportOptions);
     calculate(input: AlgorithmInput): AlgorithmOutput;
+    /**
+     * Makes the next call to {@link calculate} reload the index and report the
+     * clusters as changed. Call it after moving a marker in place, which the
+     * cache cannot detect.
+     */
+    reset(): void;
     cluster(input: AlgorithmInput): Cluster[];
     protected transformCluster({ geometry: { coordinates: [lng, lat], }, properties, }: ClusterFeature<{
         marker: Marker;
