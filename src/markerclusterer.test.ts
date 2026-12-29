@@ -19,6 +19,7 @@ import {
   ClusterStats,
   defaultOnClusterClickHandler,
   MarkerClusterer,
+  MarkerClustererEvents,
 } from ".";
 
 import {
@@ -78,6 +79,7 @@ describe.each(markerClasses)(
 
       markerClusterer.render();
       expect(calculate).toHaveBeenCalledTimes(0);
+      expect(markerClusterer.getProjection).not.toHaveBeenCalled();
     });
 
     test("markerClusterer calls calculate correctly", () => {
@@ -145,6 +147,56 @@ describe.each(markerClasses)(
       expect(algorithm.reset.mock.invocationCallOrder[0]).toBeLessThan(
         algorithm.calculate.mock.invocationCallOrder[0]
       );
+    });
+
+    test("retries a deferred reset once on idle and pairs the clustering events", () => {
+      const reset = jest.fn();
+      const markerClusterer = new MarkerClusterer({
+        algorithm: { calculate, reset },
+      });
+      const getProjection = jest.fn().mockReturnValue(null);
+      markerClusterer.getMap = jest.fn().mockReturnValue(map);
+      markerClusterer.getProjection = getProjection;
+      const trigger = jest.mocked(google.maps.event.trigger).mockClear();
+
+      markerClusterer.onAdd();
+      const idle = jest.mocked(map.addListener).mock.calls[0][1];
+      markerClusterer.render({ resetAlgorithm: true });
+      markerClusterer.draw();
+      expect(trigger).not.toHaveBeenCalled();
+      expect(reset).not.toHaveBeenCalled();
+      expect(calculate).not.toHaveBeenCalled();
+
+      const projection = new MapCanvasProjection();
+      getProjection.mockReturnValueOnce(projection);
+      idle();
+      markerClusterer.draw();
+      expect(reset).toHaveBeenCalledTimes(1);
+      expect(calculate).toHaveBeenCalledTimes(1);
+      expect(calculate).toHaveBeenCalledWith({
+        map,
+        markers: [],
+        mapCanvasProjection: projection,
+      });
+      expect(trigger.mock.calls.map((call) => call[1])).toEqual([
+        MarkerClustererEvents.CLUSTERING_BEGIN,
+        MarkerClustererEvents.CLUSTERING_END,
+      ]);
+    });
+
+    test("removing the overlay cancels a deferred draw", () => {
+      const markerClusterer = new MarkerClusterer({ algorithm });
+      markerClusterer.getMap = jest.fn().mockReturnValue(map);
+      markerClusterer.getProjection = jest
+        .fn()
+        .mockReturnValueOnce(null)
+        .mockReturnValue(new MapCanvasProjection());
+      markerClusterer.onAdd();
+      markerClusterer.onRemove();
+      markerClusterer.draw();
+      expect(calculate).not.toHaveBeenCalled();
+      markerClusterer.onAdd();
+      expect(calculate).toHaveBeenCalledTimes(1);
     });
 
     test("markerClusterer render() does not reset the algorithm", () => {
@@ -306,6 +358,37 @@ describe.each(markerClasses)(
       afterEach(() => {
         setMapSpy.mockRestore();
         viewportSpy.mockRestore();
+      });
+
+      test("waits for the overlay projection before calculating the viewport", () => {
+        viewportSpy.mockRestore();
+        zoomedMap.getZoom = jest.fn().mockReturnValue(6);
+        const algorithm = new SuperClusterViewportAlgorithm({});
+        const calculate = jest.spyOn(algorithm, "calculate");
+        const markerClusterer = new MarkerClusterer({
+          markers: [makeMarkerAt([4, 5])],
+          algorithm,
+        });
+        markerClusterer.getMap = jest.fn().mockReturnValue(zoomedMap);
+        const getProjection = jest.fn().mockReturnValue(undefined);
+        markerClusterer.getProjection = getProjection;
+
+        markerClusterer.clearMarkers();
+        const marker = makeMarkerAt([0, 0]);
+        markerClusterer.addMarkers([marker]);
+        expect(calculate).not.toHaveBeenCalled();
+        expect(visible()).toEqual([]);
+
+        getProjection.mockReturnValue(projection);
+        markerClusterer.draw();
+        markerClusterer.draw();
+        expect(calculate).toHaveBeenCalledTimes(1);
+        expect(calculate).toHaveBeenCalledWith({
+          map: zoomedMap,
+          markers: [marker],
+          mapCanvasProjection: projection,
+        });
+        expect(visible()).toEqual([marker]);
       });
 
       test.each(cases)(
