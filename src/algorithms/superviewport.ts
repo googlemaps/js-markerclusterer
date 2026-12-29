@@ -49,15 +49,18 @@ export class SuperClusterViewportAlgorithm extends AbstractViewportAlgorithm {
   protected clusters?: Cluster[];
   protected state: SuperClusterViewportState;
   protected reloadPending = false;
+  private readonly includeExpansionZoom: boolean;
 
   constructor({
     maxZoom,
     radius = 60,
     viewportPadding = 60,
+    includeExpansionZoom = false,
     ...options
   }: SuperClusterViewportOptions) {
     super({ maxZoom, viewportPadding });
 
+    this.includeExpansionZoom = includeExpansionZoom;
     this.superCluster = new SuperCluster({
       maxZoom: this.maxZoom,
       radius,
@@ -145,6 +148,9 @@ export class SuperClusterViewportAlgorithm extends AbstractViewportAlgorithm {
           .getLeaves(properties.cluster_id, Infinity)
           .map((leaf) => leaf.properties.marker),
         position: { lat, lng },
+        expansionZoom: this.includeExpansionZoom
+          ? this.superCluster.getClusterExpansionZoom(properties.cluster_id)
+          : undefined,
       });
     }
 

@@ -70,6 +70,35 @@ import { MarkerClusterer } from "@googlemaps/markerclusterer";
 const markerCluster = new MarkerClusterer({ map, markers });
 ```
 
+By default, clicking a cluster fits its bounds. To zoom just far enough for
+the first split into smaller clusters or individual markers, enable
+`includeExpansionZoom` on `SuperClusterAlgorithm` or `SuperClusterViewportAlgorithm`
+and provide a click handler.
+
+```js
+import {
+  MarkerClusterer,
+  SuperClusterAlgorithm,
+  defaultOnClusterClickHandler,
+} from "@googlemaps/markerclusterer";
+
+new MarkerClusterer({
+  map,
+  markers,
+  algorithm: new SuperClusterAlgorithm({ includeExpansionZoom: true }),
+  onClusterClick(event, cluster, map) {
+    if (cluster.expansionZoom === undefined) {
+      return defaultOnClusterClickHandler(event, cluster, map);
+    }
+    map.moveCamera({ center: cluster.position, zoom: cluster.expansionZoom });
+  },
+});
+```
+
+Some markers may remain grouped after the first split. For coincident points,
+the expansion zoom can be the algorithm's `maxZoom + 1`. The map may limit
+the available zoom, and markers at identical coordinates still overlap.
+
 To run the examples:
 - Install [Node.js](https://nodejs.org/en/download) 22.13 or a later 22.x release, or 24 or later. It includes npm. These versions apply only to building and serving the examples; the library itself runs in the browser.
 - Install dependencies: ```npm install```

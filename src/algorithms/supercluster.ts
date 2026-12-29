@@ -26,7 +26,13 @@ export type SuperClusterOptions = SuperCluster.Options<
   { [name: string]: any },
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   { [name: string]: any }
->;
+> & {
+  /**
+   * Compute the first zoom level where each cluster splits into children
+   * and expose it as {@link Cluster.expansionZoom}. Defaults to false.
+   */
+  includeExpansionZoom?: boolean;
+};
 
 /**
  * A very fast JavaScript algorithm for geospatial point clustering using KD trees.
@@ -39,10 +45,17 @@ export class SuperClusterAlgorithm extends AbstractAlgorithm {
   protected clusters: Cluster[] = [];
   protected state = { zoom: -1 };
   protected reloadPending = false;
+  private readonly includeExpansionZoom: boolean;
 
-  constructor({ maxZoom, radius = 60, ...options }: SuperClusterOptions) {
+  constructor({
+    maxZoom,
+    radius = 60,
+    includeExpansionZoom = false,
+    ...options
+  }: SuperClusterOptions) {
     super({ maxZoom });
 
+    this.includeExpansionZoom = includeExpansionZoom;
     this.superCluster = new SuperCluster({
       maxZoom: this.maxZoom,
       radius,
@@ -140,6 +153,9 @@ export class SuperClusterAlgorithm extends AbstractAlgorithm {
           .getLeaves(properties.cluster_id, Infinity)
           .map((leaf) => leaf.properties.marker),
         position: { lat, lng },
+        expansionZoom: this.includeExpansionZoom
+          ? this.superCluster.getClusterExpansionZoom(properties.cluster_id)
+          : undefined,
       });
     }
 

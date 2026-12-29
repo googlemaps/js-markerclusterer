@@ -19,14 +19,22 @@ import { MarkerUtils, Marker } from "./marker-utils";
 export interface ClusterOptions {
   position?: google.maps.LatLng | google.maps.LatLngLiteral;
   markers?: Marker[];
+  expansionZoom?: number;
 }
 
 export class Cluster {
   public marker?: Marker;
   public readonly markers: Marker[] = [];
+  /**
+   * The first zoom level where this cluster splits into smaller clusters
+   * or individual markers. Only set for groups when includeExpansionZoom
+   * is enabled. This can be one level above the algorithm's maxZoom.
+   */
+  public readonly expansionZoom?: number;
   protected _position?: google.maps.LatLng;
 
-  constructor({ markers, position }: ClusterOptions) {
+  constructor({ markers, position, expansionZoom }: ClusterOptions) {
+    if (expansionZoom !== undefined) this.expansionZoom = expansionZoom;
     if (markers) this.markers = markers;
     if (position) {
       if (position instanceof google.maps.LatLng) {
