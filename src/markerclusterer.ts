@@ -90,6 +90,7 @@ export class MarkerClusterer extends OverlayViewSafe {
   protected idleListener: google.maps.MapsEventListener | null = null;
   /** Set by `reset()`: the drawing is gone, whatever `changed` says. */
   protected redrawPending = false;
+  private pendingRender?: MarkerClustererRenderOptions;
 
   constructor({
     map,
@@ -183,19 +184,28 @@ export class MarkerClusterer extends OverlayViewSafe {
     resetAlgorithm = false,
   }: MarkerClustererRenderOptions = {}): void {
     const map = this.getMap();
-    if (map instanceof google.maps.Map && map.getProjection()) {
+    if (map instanceof google.maps.Map) {
+      // The map's projection can be ready before the overlay's canvas projection.
+      const mapCanvasProjection = map.getProjection() && this.getProjection();
+      const reset =
+        resetAlgorithm === true || this.pendingRender?.resetAlgorithm === true;
+      if (!mapCanvasProjection) {
+        this.pendingRender = { resetAlgorithm: reset };
+        return;
+      }
+      this.pendingRender = undefined;
       google.maps.event.trigger(
         this,
         MarkerClustererEvents.CLUSTERING_BEGIN,
         this
       );
-      if (resetAlgorithm === true) {
+      if (reset) {
         this.algorithm.reset?.();
       }
       const { clusters, changed } = this.algorithm.calculate({
         markers: this.markers,
         map,
-        mapCanvasProjection: this.getProjection(),
+        mapCanvasProjection,
       });
 
       // Allow algorithms to return flag on whether the clusters/markers have changed.
@@ -248,6 +258,12 @@ export class MarkerClusterer extends OverlayViewSafe {
     }
   }
 
+  public draw(): void {
+    // The overlay may become ready after the last idle event. Only retry a
+    // deferred render here so panning doesn't recalculate on every frame.
+    if (this.pendingRender) this.render();
+  }
+
   public onAdd(): void {
     const map = this.getMap();
     assertNotNull(map);
@@ -258,6 +274,7 @@ export class MarkerClusterer extends OverlayViewSafe {
 
   public onRemove(): void {
     if (this.idleListener) google.maps.event.removeListener(this.idleListener);
+    this.pendingRender = undefined;
     this.reset();
   }
 
