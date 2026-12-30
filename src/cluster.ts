@@ -58,7 +58,11 @@ export class Cluster {
    * Get the count of **visible** markers.
    */
   public get count(): number {
-    return this.markers.filter((m: Marker) => MarkerUtils.getVisible(m)).length;
+    let count = 0;
+    for (const marker of this.markers) {
+      if (MarkerUtils.getVisible(marker)) count++;
+    }
+    return count;
   }
 
   /**

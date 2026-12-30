@@ -90,6 +90,8 @@ export class MarkerClusterer extends OverlayViewSafe {
   protected idleListener: google.maps.MapsEventListener | null = null;
   /** Set by `reset()`: the drawing is gone, whatever `changed` says. */
   protected redrawPending = false;
+  /** Group counts can change in place when a legacy marker's visibility changes. */
+  private readonly renderedCounts = new Map<Cluster, number>();
 
   constructor({
     map,
@@ -176,6 +178,8 @@ export class MarkerClusterer extends OverlayViewSafe {
 
   /**
    * Recalculates and draws all the marker clusters.
+   * Call after changing a legacy marker's visibility with `setVisible` to
+   * refresh group counts. Groups with no visible members are hidden.
    *
    * @param options - See {@link MarkerClustererRenderOptions}.
    */
@@ -199,7 +203,12 @@ export class MarkerClusterer extends OverlayViewSafe {
       });
 
       // Allow algorithms to return flag on whether the clusters/markers have changed.
-      if (changed || changed === undefined || this.redrawPending) {
+      if (
+        changed ||
+        changed === undefined ||
+        this.redrawPending ||
+        this.groupCountsChanged()
+      ) {
         this.redrawPending = false;
         // Accumulate the markers of the clusters composed of a single marker.
         // Those clusters directly use the marker.
@@ -270,10 +279,19 @@ export class MarkerClusterer extends OverlayViewSafe {
       cluster.marker = undefined;
     });
     this.clusters = [];
+    this.renderedCounts.clear();
     this.redrawPending = true;
   }
 
+  private groupCountsChanged(): boolean {
+    for (const [cluster, count] of this.renderedCounts) {
+      if (cluster.count !== count) return true;
+    }
+    return false;
+  }
+
   protected renderClusters(): void {
+    this.renderedCounts.clear();
     // Generate stats to pass to renderers.
     const stats = new ClusterStats(this.markers, this.clusters);
     const map = this.getMap() as google.maps.Map;
@@ -282,10 +300,18 @@ export class MarkerClusterer extends OverlayViewSafe {
       if (cluster.markers.length === 1) {
         cluster.marker = cluster.markers[0];
       } else {
-        // Generate the marker to represent the group.
-        cluster.marker = this.renderer.render(cluster, stats, map);
+        // Only legacy markers have a visibility flag. Advanced markers count
+        // even when detached from the map as part of a group.
+        const hasLegacy = cluster.markers.some(
+          (marker) => !MarkerUtils.isAdvancedMarker(marker)
+        );
+        const count = hasLegacy ? cluster.count : undefined;
+        if (count !== undefined) this.renderedCounts.set(cluster, count);
+        cluster.marker =
+          count === 0 ? undefined : this.renderer.render(cluster, stats, map);
         // Make sure all individual markers are removed from the map.
         cluster.markers.forEach((marker) => MarkerUtils.setMap(marker, null));
+        if (!cluster.marker) return;
         if (this.onClusterClick) {
           // legacy Marker uses 'click' events, whereas AdvancedMarkerElement uses 'gmp-click'
           const markerClickEventName = MarkerUtils.isAdvancedMarker(
