@@ -170,6 +170,7 @@ export const areClustersEqual = (
     const b = clustersB[i];
 
     if (a.markers.length !== b.markers.length) return false;
+    if (a.expansionZoom !== b.expansionZoom) return false;
 
     const posA = a.position;
     const posB = b.position;
