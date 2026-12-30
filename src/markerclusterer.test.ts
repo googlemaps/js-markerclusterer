@@ -17,6 +17,7 @@
 import {
   Cluster,
   ClusterStats,
+  DefaultRenderer,
   defaultOnClusterClickHandler,
   MarkerClusterer,
 } from ".";
@@ -37,6 +38,104 @@ import {
 } from "./algorithms";
 
 initializeMocks();
+
+describe("legacy marker visibility", () => {
+  const makeMarker = () => {
+    const marker = new google.maps.Marker();
+    marker.getPosition = jest
+      .fn()
+      .mockReturnValue(new google.maps.LatLng(0, 0));
+    let visible = true;
+    marker.getVisible = () => visible;
+    marker.setVisible = (value) => {
+      visible = value;
+    };
+    return marker;
+  };
+
+  const setup = (markers: Marker[]) => {
+    const map = new google.maps.Map(document.createElement("div"));
+    map.getProjection = jest.fn().mockReturnValue({});
+    map.getZoom = jest.fn().mockReturnValue(6);
+    map.getMapCapabilities = jest.fn().mockReturnValue({
+      isAdvancedMarkersAvailable: false,
+    });
+    const counts: number[] = [];
+    const defaultRenderer = new DefaultRenderer();
+    const renderer = {
+      render(cluster: Cluster, stats: ClusterStats, map: google.maps.Map) {
+        counts.push(cluster.count);
+        return defaultRenderer.render(cluster, stats, map);
+      },
+    };
+    const clusterer = new MarkerClusterer({ markers, renderer });
+    clusterer.getMap = jest.fn().mockReturnValue(map);
+    clusterer.getProjection = jest
+      .fn()
+      .mockReturnValue(new MapCanvasProjection());
+    return { clusterer, counts, map };
+  };
+
+  beforeEach(() => {
+    jest.useFakeTimers();
+  });
+  afterEach(() => {
+    jest.useRealTimers();
+  });
+
+  test("updates the count, removes the group and restores it at the same zoom", () => {
+    const a = makeMarker();
+    const b = makeMarker();
+    const { clusterer, counts, map } = setup([a, b]);
+    clusterer.render();
+    a.setVisible(false);
+    clusterer.render();
+    clusterer.render();
+    expect(counts).toEqual([2, 1]);
+    const group = clusterer["clusters"][0].marker as google.maps.Marker;
+    expect(group.setMap).toHaveBeenCalledWith(map);
+
+    b.setVisible(false);
+    clusterer.render();
+    jest.advanceTimersByTime(50);
+    expect(group.setMap).toHaveBeenLastCalledWith(null);
+    expect(clusterer["clusters"][0].marker).toBeUndefined();
+
+    a.setVisible(true);
+    b.setVisible(true);
+    clusterer.render();
+    expect(counts).toEqual([2, 1, 2]);
+  });
+
+  test("does not draw a zero-count group after zooming out", () => {
+    const markers = [makeMarker(), makeMarker()];
+    const { clusterer, counts, map } = setup(markers);
+    map.getZoom = jest.fn().mockReturnValue(17);
+    clusterer.render();
+    markers.forEach((marker) =>
+      expect(marker.setMap).toHaveBeenLastCalledWith(map)
+    );
+    markers.forEach((marker) => marker.setVisible(false));
+    map.getZoom = jest.fn().mockReturnValue(5);
+    clusterer.render();
+    expect(counts).toEqual([]);
+    markers.forEach((marker) =>
+      expect(marker.setMap).toHaveBeenLastCalledWith(null)
+    );
+  });
+
+  test("still counts a grouped advanced marker after it is detached", () => {
+    const legacy = makeMarker();
+    const advanced = new google.maps.marker.AdvancedMarkerElement();
+    advanced.position = { lat: 0, lng: 0 };
+    const { clusterer, counts } = setup([legacy, advanced]);
+    clusterer.render();
+    expect(advanced.map).toBeNull();
+    legacy.setVisible(false);
+    clusterer.render();
+    expect(counts).toEqual([2, 1]);
+  });
+});
 
 describe.each(markerClasses)(
   "MarkerClusterer works with %p",
@@ -261,6 +360,7 @@ describe.each(markerClasses)(
         if (MarkerUtils.isAdvancedMarker(marker)) {
           marker.position = { lat, lng };
         } else {
+          marker.getVisible = jest.fn().mockReturnValue(true);
           (marker as google.maps.Marker).getPosition = jest
             .fn()
             .mockReturnValue(new google.maps.LatLng(lat, lng));
@@ -475,6 +575,11 @@ describe.each(markerClasses)(
 
     test("markerClusterer renderClusters calls renderer", () => {
       const markers: Marker[] = [new markerClass(), new markerClass()];
+      markers.forEach((marker) => {
+        if (!MarkerUtils.isAdvancedMarker(marker)) {
+          marker.getVisible = jest.fn().mockReturnValue(true);
+        }
+      });
 
       const markerClusterer = new MarkerClusterer({
         markers,
